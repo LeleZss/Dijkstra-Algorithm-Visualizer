@@ -1,3 +1,5 @@
+package de.leandro.dijkstra;
+
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -6,14 +8,13 @@ import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
 
 public class ApplicationRunner extends Application {
     @Override
     public void start(Stage stage) throws Exception {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui.fxml"));
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/gui.fxml"));
         Parent root = loader.load();
         Scene scene = new Scene(root, 400, 300);
         stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);

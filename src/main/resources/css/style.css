@@ -142,7 +142,7 @@
 }
 
 .node-button {
-    -fx-background-image: url("circle.png");
+    -fx-background-image: url("../icons/circle.png");
     -fx-background-size: contain;
     -fx-background-repeat: no-repeat;
     -fx-background-position: center;
@@ -150,7 +150,7 @@
 }
 
 .edge-button {
-    -fx-background-image: url("directedArrow.png");
+    -fx-background-image: url("../icons/directedArrow.png");
     -fx-background-size: contain;
     -fx-background-repeat: no-repeat;
     -fx-background-position: center;
@@ -158,7 +158,7 @@
 }
 
 .edge-button.undirected {
-    -fx-background-image: url("bidirectionalArrow.png");
+    -fx-background-image: url("../icons/bidirectionalArrow.png");
 }
 
 

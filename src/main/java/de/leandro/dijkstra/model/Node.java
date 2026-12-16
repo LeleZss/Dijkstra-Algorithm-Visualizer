@@ -1,3 +1,5 @@
+package de.leandro.dijkstra.model;
+
 import java.util.HashMap;
 import java.util.Map;
 

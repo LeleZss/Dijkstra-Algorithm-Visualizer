@@ -14,7 +14,7 @@
 <?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane fx:id="rootPane" prefHeight="400.0" prefWidth="600.0" stylesheets="@style.css" styleClass="app-root" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="GuiController">
+<BorderPane fx:id="rootPane" prefHeight="400.0" prefWidth="600.0" stylesheets="@../css/style.css" styleClass="app-root" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.leandro.dijkstra.ui.GuiController">
     <bottom>
         <VBox spacing="12.0" styleClass="control-bar" BorderPane.alignment="CENTER">
             <children>

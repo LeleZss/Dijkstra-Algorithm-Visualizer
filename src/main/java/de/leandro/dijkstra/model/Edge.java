@@ -1,3 +1,5 @@
+package de.leandro.dijkstra.model;
+
 public interface Edge {
     Node getFrom();
     Node getTo();
@@ -12,6 +14,6 @@ public interface Edge {
         if (current.equals(getTo())) {
             return getFrom(); // if current node is B, give A
         }
-        throw new IllegalArgumentException("Node is not part of this edge");
+        throw new IllegalArgumentException("model.Node is not part of this edge");
     }
 }

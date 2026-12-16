@@ -1,22 +1,25 @@
-public class UndirectedEdge implements Edge {
-    private final Node nodeA;
-    private final Node nodeB;
+package de.leandro.dijkstra.model;
+
+public class DirectedEdge implements Edge {
+    private final Node from;
+    private final Node to;
     private int weight;
 
-    public UndirectedEdge(Node nodeA, Node nodeB, int weight) {
-        this.nodeA = nodeA;
-        this.nodeB = nodeB;
+    // each node has an edge from to
+    public DirectedEdge(Node from, Node to, int weight) {
+        this.from = from;
+        this.to = to;
         this.weight = weight;
     }
 
     @Override
     public Node getFrom() {
-        return nodeA;
+        return from;
     }
 
     @Override
     public Node getTo() {
-        return nodeB;
+        return to;
     }
 
     @Override
