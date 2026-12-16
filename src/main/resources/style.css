@@ -1,0 +1,94 @@
+.app-root {
+    -fx-background-image: url("christmas_border.png");
+    -fx-background-size: 100% 100%;
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
+}
+
+.dijkstra-area,
+.canvas-container {
+    -fx-background-color: transparent;
+}
+
+.creator-drawer {
+    -fx-background-color: rgba(255, 255, 255, 0.88);
+    -fx-background-radius: 14;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 14;
+    -fx-border-width: 1.5;
+}
+
+.drawer-title {
+    -fx-font-weight: bold;
+    -fx-text-fill: #1e293b;
+}
+
+.drawer-subtitle {
+    -fx-font-weight: bold;
+    -fx-text-fill: #334155;
+}
+
+.action-button,
+.tool-button,
+.node-button,
+.edge-button {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #94a3b8;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-border-width: 1.5;
+    -fx-cursor: hand;
+}
+
+.action-button:hover,
+.tool-button:hover,
+.node-button:hover,
+.edge-button:hover {
+    -fx-background-color: #f1f5f9;
+    -fx-border-color: #3b82f6;
+}
+
+.primary-button {
+    -fx-background-color: #16a34a;
+    -fx-text-fill: white;
+    -fx-border-color: #15803d;
+}
+
+.primary-button:hover {
+    -fx-background-color: #15803d;
+}
+
+.status-field {
+    -fx-background-color: rgba(255, 255, 255, 0.92);
+    -fx-border-color: #94a3b8;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+}
+
+.node-button {
+    -fx-background-image: url("circle.png");
+    -fx-background-size: contain;
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
+    -fx-background-insets: 8;
+}
+
+.node-button:selected {
+    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.45), 15, 0.4, 0, 0);
+}
+
+.edge-button {
+    -fx-background-image: url("directedArrow.png");
+    -fx-background-size: contain;
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
+    -fx-background-insets: 8;
+}
+
+.edge-button:selected {
+    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.45), 15, 0.4, 0, 0);
+}
+
+.edge-button.undirected {
+    -fx-background-image: url("bidirectionalArrow.png");
+}
