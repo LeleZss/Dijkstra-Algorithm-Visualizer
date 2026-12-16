@@ -1,8 +1,11 @@
 .app-root {
-    -fx-background-image: url("christmas_border.png");
+    /* -fx-background-image: url("christmas_border.png");
     -fx-background-size: 100% 100%;
     -fx-background-repeat: no-repeat;
     -fx-background-position: center;
+    */
+    -fx-background-color: #141518;
+    -fx-font-family: "Segoe UI", "Inter", system-ui, sans-serif;
 }
 
 .dijkstra-area,
@@ -10,30 +13,62 @@
     -fx-background-color: transparent;
 }
 
+.control-bar {
+    -fx-background-color: #1b1d21;
+    -fx-border-color: rgba(255, 255, 255, 0.14);
+    -fx-border-width: 1.5 0 0 0;
+}
+
 .creator-drawer {
-    -fx-background-color: rgba(255, 255, 255, 0.88);
+    -fx-background-color: rgba(30, 32, 37, 0.95);
     -fx-background-radius: 14;
-    -fx-border-color: #cbd5e1;
+    -fx-border-color: rgba(255, 255, 255, 0.25);
     -fx-border-radius: 14;
     -fx-border-width: 1.5;
 }
 
 .drawer-title {
+    -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-text-fill: #1e293b;
+    -fx-text-fill: #f8fafc;
 }
 
 .drawer-subtitle {
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
-    -fx-text-fill: #334155;
+    -fx-text-fill: #cbd5e1;
+}
+
+.label,
+.radio-button {
+    -fx-text-fill: #e2e8f0;
+    -fx-font-size: 13px;
+}
+
+.radio-button .radio {
+    -fx-background-color: #272a30;
+    -fx-border-color: rgba(255, 255, 255, 0.45);
+    -fx-border-radius: 100;
+    -fx-border-width: 1.5;
+}
+
+.radio-button:selected .radio {
+    -fx-border-color: linear-gradient(to bottom right, #ffffff, #f87171, #ef4444);
+}
+
+.radio-button:selected .dot {
+    -fx-background-color: #f87171;
 }
 
 .action-button,
 .tool-button,
 .node-button,
 .edge-button {
-    -fx-background-color: #ffffff;
-    -fx-border-color: #94a3b8;
+    -fx-background-color: #272a30;
+    -fx-text-fill: #f1f5f9;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-border-color: rgba(255, 255, 255, 0.30);
     -fx-border-radius: 10;
     -fx-background-radius: 10;
     -fx-border-width: 1.5;
@@ -44,25 +79,66 @@
 .tool-button:hover,
 .node-button:hover,
 .edge-button:hover {
-    -fx-background-color: #f1f5f9;
-    -fx-border-color: #3b82f6;
+    -fx-background-color: #363a43;
+    -fx-border-color: rgba(255, 255, 255, 0.72);
+    -fx-text-fill: #ffffff;
 }
 
 .primary-button {
-    -fx-background-color: #16a34a;
-    -fx-text-fill: white;
-    -fx-border-color: #15803d;
+    -fx-background-color: #15803d;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: rgba(255, 255, 255, 0.45);
 }
 
 .primary-button:hover {
-    -fx-background-color: #15803d;
+    -fx-background-color: #1ea34e;
+    -fx-border-color: rgba(255, 255, 255, 0.85);
+}
+
+#clearGraphButton:hover {
+    -fx-background-color: #3f272b;
+    -fx-border-color: linear-gradient(to right, #ffffff, #f87171);
+}
+
+#speedLabel {
+    -fx-text-fill: #f1f5f9;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
 }
 
 .status-field {
-    -fx-background-color: rgba(255, 255, 255, 0.92);
-    -fx-border-color: #94a3b8;
+    -fx-background-color: #22252a;
+    -fx-text-fill: #f8fafc;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-border-color: rgba(255, 255, 255, 0.32);
     -fx-border-radius: 10;
     -fx-background-radius: 10;
+    -fx-border-width: 1.5;
+    -fx-padding: 0 14 0 14;
+}
+
+.slider .track {
+    -fx-background-color: #2e323a;
+    -fx-border-color: rgba(255, 255, 255, 0.25);
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
+.slider .thumb {
+    -fx-background-color: #f1f5f9;
+    -fx-border-color: linear-gradient(to bottom right, #ffffff, #ef4444);
+    -fx-border-radius: 100;
+    -fx-border-width: 1.5;
+}
+
+.slider .thumb:hover {
+    -fx-background-color: #ffffff;
+}
+
+.speed-slider .axis {
+    -fx-tick-label-fill: #e2e8f0;
+    -fx-font-size: 11px;
 }
 
 .node-button {
@@ -73,10 +149,6 @@
     -fx-background-insets: 8;
 }
 
-.node-button:selected {
-    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.45), 15, 0.4, 0, 0);
-}
-
 .edge-button {
     -fx-background-image: url("directedArrow.png");
     -fx-background-size: contain;
@@ -85,10 +157,25 @@
     -fx-background-insets: 8;
 }
 
-.edge-button:selected {
-    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.45), 15, 0.4, 0, 0);
-}
-
 .edge-button.undirected {
     -fx-background-image: url("bidirectionalArrow.png");
+}
+
+
+.node-button:selected,
+.edge-button:selected,
+.action-button:selected,
+.toggle-button:selected {
+    -fx-background-color: #30282c;
+    -fx-border-color: linear-gradient(to bottom right, #ffffff 0%, #fecdd3 45%, #ef4444 100%);
+    -fx-border-width: 2.2;
+    -fx-effect: dropshadow(gaussian, rgba(239, 68, 68, 0.45), 12, 0.25, 0, 0);
+}
+
+.node-button:selected:hover,
+.edge-button:selected:hover,
+.action-button:selected:hover,
+.toggle-button:selected:hover {
+    -fx-background-color: #3d3237;
+    -fx-border-color: linear-gradient(to bottom right, #ffffff 10%, #fda4af 50%, #f87171 100%);
 }

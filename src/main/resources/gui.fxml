@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.ToggleButton?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.canvas.Canvas?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
@@ -15,20 +16,35 @@
 
 <BorderPane fx:id="rootPane" prefHeight="400.0" prefWidth="600.0" stylesheets="@style.css" styleClass="app-root" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="GuiController">
     <bottom>
-        <HBox fx:id="controlBar" alignment="CENTER" spacing="20.0" styleClass="control-bar" BorderPane.alignment="CENTER">
+        <VBox spacing="12.0" styleClass="control-bar" BorderPane.alignment="CENTER">
             <children>
-                <Button fx:id="selectStartEndButton" maxHeight="Infinity" maxWidth="Infinity" mnemonicParsing="false" prefHeight="48.0" styleClass="action-button,secondary-button" text="Select Start &amp; End" HBox.hgrow="ALWAYS" />
+                <TextField fx:id="statusField"
+                           editable="false"
+                           maxWidth="Infinity"
+                           prefHeight="52.0"
+                           styleClass="status-field" />
 
-                <Button fx:id="runButton" maxHeight="Infinity" maxWidth="Infinity" mnemonicParsing="false" prefHeight="48.0" styleClass="action-button,primary-button" text="Run" HBox.hgrow="ALWAYS" />
+                <HBox fx:id="controlBar" alignment="CENTER" spacing="20.0">
+                    <children>
+                        <Button fx:id="selectStartEndButton" maxHeight="Infinity" maxWidth="Infinity" mnemonicParsing="false" prefHeight="48.0" styleClass="action-button,secondary-button" text="Select Start &amp; End" HBox.hgrow="ALWAYS" />
 
-                <Button fx:id="createButton" maxHeight="Infinity" maxWidth="Infinity" mnemonicParsing="false" prefHeight="48.0" styleClass="action-button,secondary-button" text="Create" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="runButton" maxHeight="Infinity" maxWidth="Infinity" mnemonicParsing="false" prefHeight="48.0" styleClass="action-button,primary-button" text="Run" HBox.hgrow="ALWAYS" />
 
-                <TextField fx:id="statusField" editable="false" prefHeight="48.0" prefWidth="200.0" styleClass="status-field" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="createButton" maxHeight="Infinity" maxWidth="Infinity" mnemonicParsing="false" prefHeight="48.0" styleClass="action-button,secondary-button" text="Create" HBox.hgrow="ALWAYS" />
+
+                        <VBox alignment="CENTER" prefWidth="200.0" spacing="4.0">
+                            <children>
+                                <Label fx:id="speedLabel" text="Delay: 800 ms" />
+                                <Slider fx:id="speedSlider" styleClass="slider" min="50" max="2000" value="800" />
+                            </children>
+                        </VBox>
+                    </children>
+                </HBox>
             </children>
             <padding>
-                <Insets bottom="20.0" left="40.0" right="40.0" top="20.0" />
+                <Insets bottom="20.0" left="40.0" right="40.0" top="16.0" />
             </padding>
-        </HBox>
+        </VBox>
     </bottom>
     <center>
         <Pane fx:id="canvasContainer" styleClass="canvas-container" BorderPane.alignment="CENTER">
@@ -37,62 +53,65 @@
             </children>
         </Pane>
     </center>
-   <left>
-       <VBox fx:id="creatorDrawer"
-             styleClass="creator-drawer"
-             spacing="12.0"
-             prefWidth="220.0"
-             visible="false"
-             maxHeight="Infinity"
-             BorderPane.alignment="CENTER_LEFT">
-           <children>
-               <Label fx:id="titleLabel" text="Elements" styleClass="drawer-title" />
+    <left>
+        <VBox fx:id="creatorDrawer"
+              styleClass="creator-drawer"
+              spacing="12.0"
+              prefWidth="220.0"
+              visible="false"
+              maxHeight="Infinity"
+              BorderPane.alignment="CENTER_LEFT">
+            <children>
+                <Label fx:id="titleLabel" text="Elements" styleClass="drawer-title" />
 
-               <ToggleButton fx:id="addNodeToolButton"
+                <ToggleButton fx:id="addNodeToolButton"
+                              maxWidth="Infinity"
+                              maxHeight="Infinity"
+                              VBox.vgrow="ALWAYS"
+                              styleClass="node-button" />
 
-                       maxWidth="Infinity"
-                       maxHeight="Infinity"
-                       VBox.vgrow="ALWAYS"
-                       styleClass="node-button"
-               />
+                <ToggleButton fx:id="addEdgeToolButton"
+                              maxWidth="Infinity"
+                              maxHeight="Infinity"
+                              VBox.vgrow="ALWAYS"
+                              styleClass="edge-button" />
 
-               <ToggleButton fx:id="addEdgeToolButton"
+                <ToggleButton fx:id="eraseToolButton"
+                              text="Eraser"
+                              maxWidth="Infinity"
+                              maxHeight="Infinity"
+                              VBox.vgrow="ALWAYS"
+                              styleClass="tool-button,erase-button" />
 
-                       maxWidth="Infinity"
-                       maxHeight="Infinity"
-                       VBox.vgrow="ALWAYS"
-                       styleClass="edge-button" />
+                <Label fx:id="subtitleLabel" text="Change Direction Mode" styleClass="drawer-subtitle" />
 
-               <Label fx:id="subtitleLabel" text="Change Direction Mode" styleClass="drawer-subtitle" />
+                <fx:define>
+                    <ToggleGroup fx:id="edgeTypeGroup" />
+                </fx:define>
 
-               <fx:define>
-                   <ToggleGroup fx:id="edgeTypeGroup" />
-               </fx:define>
+                <RadioButton fx:id="directedRadio"
+                             text="Directed Graph"
+                             toggleGroup="$edgeTypeGroup"
+                             selected="true"
+                             maxHeight="Infinity"
+                             VBox.vgrow="SOMETIMES" />
 
-               <RadioButton fx:id="directedRadio"
-                            text="Directed Graph"
-                            toggleGroup="$edgeTypeGroup"
-                            selected="true"
-                            maxHeight="Infinity"
-                            VBox.vgrow="SOMETIMES" />
+                <RadioButton fx:id="undirectedRadio"
+                             text="Undirected Graph"
+                             toggleGroup="$edgeTypeGroup"
+                             maxHeight="Infinity"
+                             VBox.vgrow="SOMETIMES" />
 
-               <RadioButton fx:id="undirectedRadio"
-                            text="Undirected Graph"
-                            toggleGroup="$edgeTypeGroup"
-                            maxHeight="Infinity"
-                            VBox.vgrow="SOMETIMES" />
-
-               <Button fx:id="clearGraphButton"
-                       text="Clear Graph"
-                       maxWidth="Infinity"
-                       maxHeight="Infinity"
-                       VBox.vgrow="ALWAYS"
-                       styleClass="tool-button" />
-
-           </children>
-           <padding>
-               <Insets top="20.0" right="16.0" bottom="20.0" left="16.0" />
-           </padding>
-       </VBox>
-   </left>
+                <Button fx:id="clearGraphButton"
+                        text="Clear Graph"
+                        maxWidth="Infinity"
+                        maxHeight="Infinity"
+                        VBox.vgrow="ALWAYS"
+                        styleClass="tool-button" />
+            </children>
+            <padding>
+                <Insets top="20.0" right="16.0" bottom="20.0" left="16.0" />
+            </padding>
+        </VBox>
+    </left>
 </BorderPane>

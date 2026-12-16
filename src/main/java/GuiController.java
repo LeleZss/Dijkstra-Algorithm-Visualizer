@@ -8,38 +8,38 @@ import javafx.scene.layout.VBox;
 
 public class GuiController {
     @FXML
-    private VBox creatorDrawer;
+    private Label titleLabel, subtitleLabel, speedLabel;
 
     @FXML
-    private Label titleLabel;
+    private ToggleButton addNodeToolButton, addEdgeToolButton, eraseToolButton;
 
     @FXML
-    private ToggleButton addNodeToolButton, addEdgeToolButton;
+    private Button clearGraphButton, finishGraphButton, selectStartEndButton, runButton, createButton;
 
     @FXML
-    private Label subtitleLabel;
+    private RadioButton directedRadio, undirectedRadio;
 
     @FXML
     private ToggleGroup edgeTypeGroup;
 
     @FXML
-    private RadioButton directedRadio;
+    private Slider speedSlider;
 
-    @FXML
-    private RadioButton undirectedRadio;
-
-    @FXML
-    private Button clearGraphButton, finishGraphButton;
-    @FXML
-    private BorderPane rootPane;
-    @FXML
-    private HBox controlBar;
-    @FXML
-    private Button selectStartEndButton, runButton, createButton;
     @FXML
     private TextField statusField;
+
+    @FXML
+    private VBox creatorDrawer;
+
+    @FXML
+    private HBox controlBar;
+
+    @FXML
+    private BorderPane rootPane;
+
     @FXML
     private Pane canvasContainer;
+
     @FXML
     private Canvas graphCanvas;
 
@@ -47,6 +47,7 @@ public class GuiController {
         NONE,
         ADD_NODE,
         ADD_EDGE,
+        ERASE,
         SELECT_START_END
     }
 
@@ -64,6 +65,7 @@ public class GuiController {
     private double mouseX = -1;
     private double mouseY = -1;
     private static final double NODE_RADIUS = 22.0;
+    private static final String BACKGROUND_HEX = "#141518";
 
     private char nodeName;
     private boolean hasSelectedItem;
@@ -101,6 +103,7 @@ public class GuiController {
             statusField.prefHeightProperty().bind(dynamicBtnHeight);
 
             if (addNodeToolButton != null) addNodeToolButton.prefHeightProperty().bind(dynamicBtnHeight);
+            if (eraseToolButton != null) eraseToolButton.prefHeightProperty().bind(dynamicBtnHeight);
             if (clearGraphButton != null) clearGraphButton.prefHeightProperty().bind(dynamicBtnHeight);
 
             rootPane.heightProperty().addListener((obs, oldVal, newVal) -> updateResponsiveLayout());
@@ -117,6 +120,18 @@ public class GuiController {
                 }
                 setStatus("Undirected mode selected.");
             });
+
+            long initialDelay = (long) speedSlider.getValue();
+            dijkstra.setStepDelayMs(initialDelay);
+            speedLabel.setText("Delay: " + initialDelay + " ms");
+
+            speedSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
+                long delayMs = newVal.longValue();
+                speedLabel.setText("Delay: " + delayMs + " ms");
+                if (dijkstra != null) {
+                    dijkstra.setStepDelayMs(delayMs);
+                }
+            });
         }
 
         selectStartEndButton.setOnAction(event -> onSelectStartEnd());
@@ -124,6 +139,7 @@ public class GuiController {
         createButton.setOnAction(event -> onCreateGraph());
         addNodeToolButton.setOnAction(event -> onSelectNodeTool());
         addEdgeToolButton.setOnAction(event -> onSelectEdgeTool());
+        eraseToolButton.setOnAction(event -> onSelectEraseTool());
         clearGraphButton.setOnAction(event -> onClearGraph());
 
         dragAndDropInit();
@@ -184,6 +200,22 @@ public class GuiController {
                     edgeStartNode = null;
                     redraw();
                 }
+            } else if (currentMode == ToolMode.ERASE) {
+                Node clickedNode = findNodeAt(x, y);
+                if (clickedNode != null) {
+                    deleteNode(clickedNode);
+                    redraw();
+                    return;
+                }
+
+                Edge clickedEdge = findEdgeAt(x, y);
+                if (clickedEdge != null) {
+                    deleteEdge(clickedEdge);
+                    redraw();
+                    return;
+                }
+
+                setStatus("Click on a node or an edge to erase it.");
             } else if (currentMode == ToolMode.SELECT_START_END) {
                 Node clickedNode = findNodeAt(x, y);
                 if (clickedNode == null) {
@@ -252,6 +284,93 @@ public class GuiController {
         });
     }
 
+    private void deleteNode(Node target) {
+        if (dijkstra != null) {
+            dijkstra.reset();
+        }
+        nodes.remove(target);
+
+        // Remove all connected edges from the edge list and from other nodes' neighbor maps
+        edges.removeIf(edge -> edge.getFrom() == target || edge.getTo() == target);
+        for (Node other : nodes) {
+            other.getNeighbors().remove(target);
+        }
+
+        if (target == dijkstraStartNode) dijkstraStartNode = null;
+        if (target == dijkstraEndNode) dijkstraEndNode = null;
+        if (target == edgeStartNode) edgeStartNode = null;
+
+        if (nodes.isEmpty()) {
+            nodeName = 'A';
+        }
+        setStatus("Erased node '" + target.getName() + "' and its connected edges.");
+    }
+
+    private void deleteEdge(Edge target) {
+        if (dijkstra != null) {
+            dijkstra.reset();
+        }
+        edges.remove(target);
+        target.getFrom().getNeighbors().remove(target.getTo(), target);
+        if (target instanceof UndirectedEdge) {
+            target.getTo().getNeighbors().remove(target.getFrom(), target);
+        }
+        String arrow = (target instanceof UndirectedEdge) ? " \u2194 " : " \u2192 ";
+        setStatus("Erased edge " + target.getFrom().getName() + arrow + target.getTo().getName() + ".");
+    }
+
+    private Edge findEdgeAt(double x, double y) {
+        final double hitThreshold = 12.0;
+
+        for (int i = edges.size() - 1; i >= 0; i--) {
+            Edge edge = edges.get(i);
+            double x1 = edge.getFrom().getPosX();
+            double y1 = edge.getFrom().getPosY();
+            double x2 = edge.getTo().getPosX();
+            double y2 = edge.getTo().getPosY();
+
+            double dx = x2 - x1;
+            double dy = y2 - y1;
+            double dist = Math.hypot(dx, dy);
+            if (dist == 0) continue;
+
+            double angle = Math.atan2(dy, dx);
+            boolean hasOppositeDirected = (edge instanceof DirectedEdge)
+                    && edge.getTo().getNeighbors().get(edge.getFrom()) instanceof DirectedEdge;
+            double offset = hasOppositeDirected ? 8.0 : 0.0;
+            double perpX = -Math.sin(angle) * offset;
+            double perpY = Math.cos(angle) * offset;
+
+            double startX = x1 + NODE_RADIUS * Math.cos(angle) + perpX;
+            double startY = y1 + NODE_RADIUS * Math.sin(angle) + perpY;
+            double endX = x2 - NODE_RADIUS * Math.cos(angle) + perpX;
+            double endY = y2 - NODE_RADIUS * Math.sin(angle) + perpY;
+
+            // Check weight circle first
+            double midX = (startX + endX) / 2.0;
+            double midY = (startY + endY) / 2.0;
+            if (Math.hypot(x - midX, y - midY) <= 13.0) {
+                return edge;
+            }
+
+            // Distance from click point (x, y) to line segment (startX, startY) -> (endX, endY)
+            if (pointToSegmentDistance(x, y, startX, startY, endX, endY) <= hitThreshold) {
+                return edge;
+            }
+        }
+        return null;
+    }
+
+    private double pointToSegmentDistance(double px, double py, double x1, double y1, double x2, double y2) {
+        double l2 = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
+        if (l2 == 0) return Math.hypot(px - x1, py - y1);
+        double t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+        t = Math.max(0.0, Math.min(1.0, t));
+        double projX = x1 + t * (x2 - x1);
+        double projY = y1 + t * (y2 - y1);
+        return Math.hypot(px - projX, py - projY);
+    }
+
     private Integer promptEdgeWeight(String fromName, String toName) {
         TextInputDialog dialog = new TextInputDialog("1");
         dialog.initOwner(rootPane.getScene().getWindow());
@@ -280,28 +399,22 @@ public class GuiController {
 
     private void createEdge(Node from, Node to, int weight) {
         Edge existingEdge = from.getNeighbors().remove(to);
-        // check if current connection already exist and remove if so
         if (existingEdge != null) {
             edges.remove(existingEdge);
         }
 
         Edge reverseEdge = to.getNeighbors().get(from);
 
-        // undirected Button
         if (undirectedRadio != null && undirectedRadio.isSelected()) {
-
-            // removes previous connections because undirected is for both ways
             if (reverseEdge != null) {
                 edges.remove(reverseEdge);
                 to.getNeighbors().remove(from);
             }
             Edge undirected = new UndirectedEdge(from, to, weight);
-            // initialize new neighbors in hashmap of both nodes
             from.getNeighbors().put(to, undirected);
             to.getNeighbors().put(from, undirected);
             edges.add(undirected);
             setStatus("Undirected Edge " + from.getName() + " \u2194 " + to.getName() + " (Weight: " + weight + ") created.");
-        // Directed mode, but both edges have same weight -> combine into one undirected edge
         } else if (reverseEdge instanceof DirectedEdge && reverseEdge.getWeight() == weight) {
             edges.remove(reverseEdge);
             to.getNeighbors().remove(from);
@@ -311,7 +424,6 @@ public class GuiController {
             to.getNeighbors().put(from, undirected);
             edges.add(undirected);
             setStatus("Merged into Undirected Edge " + from.getName() + " \u2194 " + to.getName() + " (Weight: " + weight + ").");
-        // Directed mode
         } else {
             if (reverseEdge instanceof UndirectedEdge) {
                 edges.remove(reverseEdge);
@@ -364,6 +476,7 @@ public class GuiController {
         updateStatusStyle();
 
         if (addNodeToolButton != null) addNodeToolButton.setStyle(controlStyle);
+        if (eraseToolButton != null) eraseToolButton.setStyle(boldStyle);
         if (clearGraphButton != null) clearGraphButton.setStyle(controlStyle);
         if (directedRadio != null) directedRadio.setStyle(controlStyle);
         if (undirectedRadio != null) undirectedRadio.setStyle(controlStyle);
@@ -450,6 +563,7 @@ public class GuiController {
             edgeStartNode = null;
             addNodeToolButton.setSelected(false);
             addEdgeToolButton.setSelected(false);
+            if (eraseToolButton != null) eraseToolButton.setSelected(false);
         } else {
             if (dijkstra != null) {
                 dijkstra.reset();
@@ -468,6 +582,7 @@ public class GuiController {
         edgeStartNode = null;
         if (addNodeToolButton.isSelected()) {
             addEdgeToolButton.setSelected(false);
+            if (eraseToolButton != null) eraseToolButton.setSelected(false);
             currentMode = ToolMode.ADD_NODE;
             setStatus("Click on Canvas to place '" + nodeName + "'");
         } else {
@@ -481,8 +596,23 @@ public class GuiController {
         edgeStartNode = null;
         if (addEdgeToolButton.isSelected()) {
             addNodeToolButton.setSelected(false);
+            if (eraseToolButton != null) eraseToolButton.setSelected(false);
             currentMode = ToolMode.ADD_EDGE;
             setStatus("Select Start Node");
+        } else {
+            currentMode = ToolMode.NONE;
+            setStatus("Ready.");
+        }
+        redraw();
+    }
+
+    private void onSelectEraseTool() {
+        edgeStartNode = null;
+        if (eraseToolButton.isSelected()) {
+            addNodeToolButton.setSelected(false);
+            addEdgeToolButton.setSelected(false);
+            currentMode = ToolMode.ERASE;
+            setStatus("Eraser active: Click on a node or edge to remove it.");
         } else {
             currentMode = ToolMode.NONE;
             setStatus("Ready.");
@@ -503,6 +633,7 @@ public class GuiController {
         currentMode = ToolMode.NONE;
         addNodeToolButton.setSelected(false);
         addEdgeToolButton.setSelected(false);
+        if (eraseToolButton != null) eraseToolButton.setSelected(false);
         setStatus("Graph cleared.");
         redraw();
     }
@@ -515,12 +646,12 @@ public class GuiController {
         gc.clearRect(0, 0, w, h);
 
         for (Edge edge : edges) {
-            drawEdge(gc, edge); // draw every edge
+            drawEdge(gc, edge);
         }
 
         if (currentMode == ToolMode.ADD_EDGE && edgeStartNode != null && mouseX >= 0 && mouseY >= 0) {
             gc.save();
-            gc.setStroke(javafx.scene.paint.Color.web("#64748b"));
+            gc.setStroke(javafx.scene.paint.Color.web("#94a3b8"));
             gc.setLineWidth(2.0);
             gc.setLineDashes(6.0);
             gc.strokeLine(edgeStartNode.getPosX(), edgeStartNode.getPosY(), mouseX, mouseY);
@@ -537,8 +668,6 @@ public class GuiController {
     }
 
     private void drawEdge(javafx.scene.canvas.GraphicsContext gc, Edge edge) {
-
-        // position of nodes
         double x1 = edge.getFrom().getPosX();
         double y1 = edge.getFrom().getPosY();
         double x2 = edge.getTo().getPosX();
@@ -551,7 +680,6 @@ public class GuiController {
 
         double angle = Math.atan2(dy, dx);
 
-        // check if two nodes both have a directed edge pointed to each other -> Draw two lines
         boolean hasOppositeDirected = (edge instanceof DirectedEdge)
                 && edge.getTo().getNeighbors().get(edge.getFrom()) instanceof DirectedEdge;
         double offset = hasOppositeDirected ? 8.0 : 0.0;
@@ -568,7 +696,6 @@ public class GuiController {
         boolean isShortest = isEdgeOnShortestPath(edge);
         boolean isExplored = dijkstra != null && !dijkstra.isFinished() && dijkstra.getExploredEdges().contains(edge);
 
-        // colorizing
         if (isShortest) {
             gc.setStroke(javafx.scene.paint.Color.web("#f59e0b"));
             gc.setLineWidth(4.0);
@@ -576,7 +703,7 @@ public class GuiController {
             gc.setStroke(javafx.scene.paint.Color.web("#38bdf8"));
             gc.setLineWidth(3.0);
         } else {
-            gc.setStroke(javafx.scene.paint.Color.web("#1e293b"));
+            gc.setStroke(javafx.scene.paint.Color.web("#f8fafc"));
             gc.setLineWidth(2.5);
         }
 
@@ -584,7 +711,6 @@ public class GuiController {
 
         drawArrowHead(gc, endX, endY, angle);
 
-        // edge is undirected -> meaning A->B and B->A have same weight
         if (edge instanceof UndirectedEdge) {
             drawArrowHead(gc, startX, startY, angle + Math.PI);
         }
@@ -593,10 +719,10 @@ public class GuiController {
         double midY = (startY + endY) / 2.0;
 
         String weightText = String.valueOf(edge.getWeight());
-        gc.setFill(javafx.scene.paint.Color.WHITE);
+        gc.setFill(javafx.scene.paint.Color.web(BACKGROUND_HEX));
         gc.fillOval(midX - 11, midY - 11, 22, 22);
 
-        gc.setFill(javafx.scene.paint.Color.RED);
+        gc.setFill(javafx.scene.paint.Color.web("#f87171"));
         gc.setFont(javafx.scene.text.Font.font("System", javafx.scene.text.FontWeight.BOLD, 14));
         gc.setTextAlign(javafx.scene.text.TextAlignment.CENTER);
         gc.setTextBaseline(javafx.geometry.VPos.CENTER);
@@ -632,13 +758,10 @@ public class GuiController {
         boolean isOnShortestPath = (node != null && dijkstra != null && dijkstra.getShortestPath().contains(node));
 
         if (isCurrent) {
-            // current node color
             gc.setFill(javafx.scene.paint.Color.web("#2563eb"));
         } else if (isDijkstraStart) {
-            // Start node color
             gc.setFill(javafx.scene.paint.Color.web("#bbf7d0"));
         } else if (isDijkstraEnd) {
-            // end node color
             gc.setFill(javafx.scene.paint.Color.web("#fecaca"));
         } else if (isOnShortestPath) {
             gc.setFill(javafx.scene.paint.Color.web("#fef3c7"));
