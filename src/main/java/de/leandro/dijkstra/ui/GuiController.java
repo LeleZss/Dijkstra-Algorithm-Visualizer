@@ -13,8 +13,10 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.stage.StageStyle;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static de.leandro.dijkstra.ui.GraphGeometry.MIN_NODE_GAP;
@@ -71,6 +73,7 @@ public class GuiController {
     private final GraphModel graph = new GraphModel();
     private GraphRenderer renderer;
     private DijkstraAlgorithm dijkstra;
+    private boolean algorithmRunning = false;
 
     private Node edgeStartNode = null;
     private Node dijkstraStartNode = null;
@@ -141,7 +144,7 @@ public class GuiController {
         }
 
         selectStartEndButton.setOnAction(event -> onSelectStartEnd());
-        runButton.setOnAction(event -> onRunDijkstra());
+        runButton.setOnAction(event -> onRunAlgorithm());
         createButton.setOnAction(event -> onCreateGraph());
         addNodeToolButton.setOnAction(event -> onSelectNodeTool());
         addEdgeToolButton.setOnAction(event -> onSelectEdgeTool());
@@ -167,6 +170,7 @@ public class GuiController {
             redraw();
         });
 
+        // Mouse input events
         graphCanvas.setOnMousePressed(event -> handleMousePressed(event.getX(), event.getY()));
         graphCanvas.setOnMouseDragged(event -> handleMouseDragged(event.getX(), event.getY()));
         graphCanvas.setOnMouseReleased(event -> draggedNode = null);
@@ -175,6 +179,10 @@ public class GuiController {
     private void handleMousePressed(double x, double y) {
         switch (currentMode) {
             case ADD_NODE -> {
+                if (!graph.canAddNode()) {
+                    setStatus("Maximum of nodes reached.");
+                    return;
+                }
                 if (!GraphGeometry.isPositionValid(graph.getNodes(), x, y, null)) {
                     setStatus("Too close to other Node!");
                     return;
@@ -208,7 +216,7 @@ public class GuiController {
             case ERASE -> {
                 Node clickedNode = GraphGeometry.findNodeAt(graph.getNodes(), x, y);
                 if (clickedNode != null) {
-                    dijkstra.reset();
+                    resetAlgorithm();
                     graph.removeNode(clickedNode);
                     if (clickedNode == dijkstraStartNode) dijkstraStartNode = null;
                     if (clickedNode == dijkstraEndNode) dijkstraEndNode = null;
@@ -219,7 +227,7 @@ public class GuiController {
                 }
                 Edge clickedEdge = GraphGeometry.findEdgeAt(graph.getEdges(), x, y);
                 if (clickedEdge != null) {
-                    dijkstra.reset();
+                    resetAlgorithm();
                     graph.removeEdge(clickedEdge);
                     String arrow = (clickedEdge instanceof UndirectedEdge) ? " \u2194 " : " \u2192 ";
                     setStatus("Erased edge " + clickedEdge.getFrom().getName() + arrow + clickedEdge.getTo().getName() + ".");
@@ -284,14 +292,23 @@ public class GuiController {
         }
     }
 
+    // Display weight window
     private Integer promptEdgeWeight(String fromName, String toName) {
         TextInputDialog dialog = new TextInputDialog("1");
         dialog.initOwner(rootPane.getScene().getWindow());
+        dialog.initStyle(StageStyle.UNDECORATED);
         dialog.setTitle("Edge weight");
         dialog.setHeaderText("Connection: " + fromName + " \u2192 " + toName);
         dialog.setContentText("Enter weight:");
 
-        var result = dialog.showAndWait();
+        dialog.setGraphic(null);
+
+        // Css
+        DialogPane dialogPane = dialog.getDialogPane();
+        dialogPane.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/css/style.css")).toExternalForm());
+        dialogPane.getStyleClass().add("custom-dialog");
+
+        var result = dialog.showAndWait(); // var to dynamically adjust output
         if (result.isEmpty()) {
             setStatus("Failure.");
             return null;
@@ -311,7 +328,13 @@ public class GuiController {
     }
 
     private void redraw() {
+
+        if (algorithmRunning && dijkstra != null && dijkstra.isFinished()) {
+            algorithmRunning = false;
+            runButton.setText("Run");
+        }
         boolean isRunning = dijkstra != null && !dijkstra.isFinished();
+
 
         GraphRenderer.RenderState state = new GraphRenderer.RenderState(
                 graph.getNodes(),
@@ -392,7 +415,7 @@ public class GuiController {
             setStatus("Create at least 2 nodes first.");
             return;
         }
-        dijkstra.reset();
+        resetAlgorithm();
 
         if (currentMode == ToolMode.SELECT_START_END) {
             currentMode = ToolMode.NONE;
@@ -406,14 +429,33 @@ public class GuiController {
         redraw();
     }
 
-    private void onRunDijkstra() {
+    private void onRunAlgorithm() {
         if (dijkstraStartNode == null || dijkstraEndNode == null) {
             setStatus("Please select Start and End node first!");
             return;
         }
         currentMode = ToolMode.NONE;
-        dijkstra.runDijkstra(dijkstraStartNode, dijkstraEndNode);
+
+        if (!algorithmRunning) {
+            algorithmRunning = true;
+            dijkstra.setPaused(false);
+            runButton.setText("Pause");
+            dijkstra.runDijkstra(dijkstraStartNode, dijkstraEndNode);
+        } else if (dijkstra.isPaused()) {
+            dijkstra.setPaused(false);
+            runButton.setText("Pause");
+        } else {
+            dijkstra.setPaused(true);
+            runButton.setText("Resume");
+        }
     }
+
+    private void resetAlgorithm() {
+        dijkstra.reset();
+        algorithmRunning = false;
+        runButton.setText("Run");
+    }
+
 
     private void onCreateGraph() {
         if (createMenuOpen) {
@@ -427,7 +469,7 @@ public class GuiController {
             addEdgeToolButton.setSelected(false);
             if (eraseToolButton != null) eraseToolButton.setSelected(false);
         } else {
-            dijkstra.reset();
+            resetAlgorithm();
             runButton.setDisable(true);
             selectStartEndButton.setDisable(true);
             creatorDrawer.setVisible(true);
@@ -483,7 +525,7 @@ public class GuiController {
     }
 
     private void onClearGraph() {
-        dijkstra.reset();
+        resetAlgorithm();
         graph.clear();
         edgeStartNode = null;
         dijkstraStartNode = null;

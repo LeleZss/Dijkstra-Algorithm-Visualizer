@@ -67,6 +67,7 @@ public class GraphRenderer {
             gc.restore();
         }
 
+        // Draw every node
         for (Node node : state.nodes()) {
             drawNode(gc, node, node.getPosX(), node.getPosY(), node.getName(), false, state);
         }
@@ -143,7 +144,7 @@ public class GraphRenderer {
 
     private void drawNode(GraphicsContext gc, Node node, double x, double y, String label, boolean isPreview, RenderState state) {
         gc.save();
-        if (isPreview) gc.setGlobalAlpha(0.55);
+        if (isPreview) gc.setGlobalAlpha(0.55); // transparent node, when dragging node around before placing
 
         boolean isCurrent = node != null && state.algorithmRunning() && node == state.currentNode();
         boolean isVisited = node != null && state.algorithmRunning() && state.visitedNodes().contains(node);

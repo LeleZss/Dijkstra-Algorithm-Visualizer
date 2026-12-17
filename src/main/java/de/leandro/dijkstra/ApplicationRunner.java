@@ -5,10 +5,13 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
+
+import java.util.Objects;
 
 
 public class ApplicationRunner extends Application {
@@ -23,6 +26,9 @@ public class ApplicationRunner extends Application {
                 Platform.exit();
             }
         });
+        stage.getIcons().add(new Image(Objects.requireNonNull(
+                getClass().getResourceAsStream("/icons/app.png")
+        )));
 
         stage.setTitle("Dijkstra Algorithm");
 

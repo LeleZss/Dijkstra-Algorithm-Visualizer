@@ -12,6 +12,12 @@ An interactive **JavaFX** desktop application to build graphs and visualize Dijk
 - **Speed Control:** Adjust the animation delay dynamically while running via the speed slider.
 - **Auto-Merging:** Adding two directed edges in opposite directions with the same weight automatically merges them into an undirected edge.
 
+#### Planned features
+- Step button for step by step execution of Dijkstra shortest path algorithm
+- Allow for dragging of edges
+- Sound effects when clicking buttons
+- Support for additional shortest path algorithms (e.g. A*)
+
 ## Tech Stack
 
 - **Java** & **JavaFX** (Canvas rendering + FXML + custom dark-mode CSS)

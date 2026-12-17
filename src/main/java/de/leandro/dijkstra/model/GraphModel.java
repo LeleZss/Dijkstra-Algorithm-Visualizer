@@ -10,6 +10,7 @@ public class GraphModel {
     private final List<Node> nodes = new ArrayList<>();
     private final List<Edge> edges = new ArrayList<>();
     private char nextLabel = 'A';
+    private final int maxNodeSize = 52;
 
     public List<Node> getNodes() {
         return nodes;
@@ -31,6 +32,7 @@ public class GraphModel {
     }
 
     public String createOrUpdateEdge(Node from, Node to, int weight, boolean undirectedMode) {
+        // remove existing edge, if not null -> edge already exists
         Edge existingEdge = from.getNeighbors().remove(to);
         if (existingEdge != null) {
             edges.remove(existingEdge);
@@ -80,9 +82,9 @@ public class GraphModel {
 
     public void removeNode(Node target) {
         nodes.remove(target);
-        edges.removeIf(edge -> edge.getFrom() == target || edge.getTo() == target);
+        edges.removeIf(edge -> edge.getFrom() == target || edge.getTo() == target); // remove connected edge
         for (Node other : nodes) {
-            other.getNeighbors().remove(target);
+            other.getNeighbors().remove(target); // remove every connected neighbor
         }
         if (nodes.isEmpty()) {
             nextLabel = 'A';
@@ -90,10 +92,10 @@ public class GraphModel {
     }
 
     public void removeEdge(Edge target) {
-        edges.remove(target);
-        target.getFrom().getNeighbors().remove(target.getTo(), target);
+        edges.remove(target); // remove from manager list
+        target.getFrom().getNeighbors().remove(target.getTo(), target); // remove neighbor entry linked with target edge
         if (target instanceof UndirectedEdge) {
-            target.getTo().getNeighbors().remove(target.getFrom(), target);
+            target.getTo().getNeighbors().remove(target.getFrom(), target); // remove reverse too if undirected
         }
     }
 
@@ -108,5 +110,9 @@ public class GraphModel {
         if (current == 'Z') return 'a';
         if (current == 'z') return 'A';
         return (char) (current + 1);
+    }
+
+    public boolean canAddNode() {
+        return nodes.size() < maxNodeSize;
     }
 }

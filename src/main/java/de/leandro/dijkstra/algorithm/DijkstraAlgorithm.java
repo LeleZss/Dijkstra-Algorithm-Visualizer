@@ -13,11 +13,12 @@ public class DijkstraAlgorithm {
     private volatile boolean paused = false;
     private volatile boolean stopped = false;
     private volatile boolean finished = false;
+
     private Thread workerThread;
 
     private final Map<Node, Integer> distances = new HashMap<>();   // distance from start for every node
     private final Map<Node, Node> predecessor = new HashMap<>();    // predecessor node for path reconstruction
-    private final Set<Node> visited = new HashSet<>();              // closed set / already visited nodes
+    private final Set<Node> visited = new LinkedHashSet<>();              // closed set / already visited nodes
 
     // GUI-Visualization
     private Node currentNode;
@@ -65,13 +66,21 @@ public class DijkstraAlgorithm {
         queueSnapshot = "[]"; // for outputting P-Queue
 
         for (Node node : nodes) {
-            // Initialize every value with the highest possible number
-            distances.put(node, Integer.MAX_VALUE); // node.d <- ∞
-            predecessor.put(node, null);            // node.π <- NIL
+            distances.put(node, Integer.MAX_VALUE);  // Initialize every distance with the highest possible number
+            predecessor.put(node, null); // set every nodes predecessor to null
         }
-        distances.put(start, 0);                    // start.d <- 0
+        distances.put(start, 0); // initialize start distance to 0
     }
 
+    /**
+     * Checks whether the new path to "to" node is shorter than the currently known distance to "to"
+     * The distance refers to the currently known distance from the start node and is initialized with an "infinite" number
+     * @param from Current Node
+     * @param to End Node
+     * @param edge Edge connecting both nodes
+     * @param queue Priority queue sorted in increasing order based on distance
+     * @return
+     */
     private boolean relax(Node from, Node to, Edge edge, PriorityQueue<Node> queue) {
         if (distances.get(from) == Integer.MAX_VALUE) return false;
 
@@ -86,45 +95,58 @@ public class DijkstraAlgorithm {
             queue.add(to);
             return true;
         }
-        return false;
+        return false; // if relax was not successful
     }
 
+    /**
+     *
+     * @param start Node
+     * @param end Node
+     */
     private void dijkstra(Node start, Node end) {
         initialize(start);                                                                    // 1: INITIALIZE(G, start)
         // visited is already empty                                                           // 2: visited <- ∅
 
+        // smallest (distance) element is in front
         PriorityQueue<Node> queue = new PriorityQueue<>(Comparator.comparingInt(distances::get));
         queue.addAll(nodes);                                                                  // 3: Q <- G.V
 
         updateQueueSnapshot(queue);
-        notifyUI("INITIALIZE: " + queueSnapshot);
-        if (!waitStep()) return;
+        notifyUI("Initialize: " + queueSnapshot  +  "  |  " + printVisitedQueue());
+        if (!waitStep()) return; // delay adjustment
 
-        while (!queue.isEmpty() && !stopped) {                                                // 4: while Q != ∅ do
-            Node current = queue.poll();                                                      // 5: current <- EXTRACT-MIN(Q)
+        while (!queue.isEmpty() && !stopped) { // while queue still has elements left
+            Node current = queue.poll(); // extract Min element from queue
 
-            // Stop if remaining nodes in Q are unreachable (distance == ∞)
+            // Stop if remaining nodes in Q are unreachable (distance == ∞) -> smallest element is infinite (impossible to reach)
             if (distances.get(current) == Integer.MAX_VALUE) break;
 
-            visited.add(current);                                                             // 6: visited <- visited ∪ {current}
+            visited.add(current); // add current node to visited list
+
+            // for current node -> check every directed arrow (neighbor)
+            // if neighbor.distance > current.distance + weight (current -> neighbor) = neighbor.distance <- current.distance + weight
+            // meaning: a new shortest path is found for the neighbor
             currentNode = current;
             updateQueueSnapshot(queue);
-            notifyUI("EXTRACT-MIN: '" + current.getName() + "' (d = " + distances.get(current) + ")  |  " + queueSnapshot);
+            notifyUI("Extract min: '" + current.getName() + "' (d = " + distances.get(current) + ")  |  " + queueSnapshot +  "  |  " + printVisitedQueue());
             if (!waitStep()) return;
 
-            if (current.equals(end)) break; // Target reached
+            if (current.equals(end)) break; // Target reached -> potential early exit
 
-            for (Map.Entry<Node, Edge> entry : current.getNeighbors().entrySet()) {           // 7: for each neighbor ∈ G.Adj[current]
+            // for each neighbor
+            for (Map.Entry<Node, Edge> entry : current.getNeighbors().entrySet()) {
                 if (stopped) return;
-                Node neighbor = entry.getKey();
-                Edge edge = entry.getValue();
+                Node neighbor = entry.getKey(); // node is key
+                Edge edge = entry.getValue(); // get weight
 
-                if (visited.contains(neighbor)) continue;                                     //    and neighbor ∉ visited do
+                if (visited.contains(neighbor)) continue; // skip already visited neighbors -> because already minimum path
 
                 exploredEdges.add(edge);
-                if (relax(current, neighbor, edge, queue)) {                                  // 8:     RELAX(current, neighbor, w)
+                // relax -> adjust distance from predecessor
+                if (relax(current, neighbor, edge, queue)) {
+                    // only update UI if a shorter path was found
                     updateQueueSnapshot(queue);
-                    notifyUI("RELAX(" + current.getName() + ", " + neighbor.getName() + "): d[" + neighbor.getName() + "] = " + distances.get(neighbor) + "  |  " + queueSnapshot);
+                    notifyUI("Relax(" + current.getName() + ", " + neighbor.getName() + "): d[" + neighbor.getName() + "] = " + distances.get(neighbor) + "  |  " + queueSnapshot +  "  |  " + printVisitedQueue());
                     if (!waitStep()) return;
                 }
             }
@@ -139,7 +161,7 @@ public class DijkstraAlgorithm {
         queueSnapshot = "Q = []";
         finished = true;
 
-        // DIJKSTRA-SHORTEST-PATH(G, w, start, end)
+        // build correct path and check whether one exists or not
         List<Node> result = dijkstraShortestPath(start, end);
         if (result.isEmpty()) {
             notifyUI("No path possible from '" + start.getName() + "' to '" + end.getName() + "'!");
@@ -151,25 +173,26 @@ public class DijkstraAlgorithm {
     }
 
     /**
-     * DIJKSTRA-SHORTEST-PATH(G, w, start, end)
+     * Reverse list, iterate from end to start using predecessor list
      */
     private List<Node> dijkstraShortestPath(Node start, Node end) {
+        // if something went wrong
         if (distances.get(end) == null || distances.get(end) == Integer.MAX_VALUE) {
             return Collections.emptyList();
         }
 
-        List<Node> path = new ArrayList<>(); // 1: path <- {}
+        List<Node> path = new ArrayList<>();
         Node current = end;
 
-        while (current != null) {            // 2: while true do
-            path.add(current);               // 3:     path <- APPEND(path, end)
-            if (current.equals(start)) {     // 4:     if end = start then
-                break;                       // 5:         BREAK
+        while (current != null) {
+            path.add(current);
+            if (current.equals(start)) {
+                break;
             }
-            current = predecessor.get(current); // 6:  end <- end.π
+            current = predecessor.get(current); // get predecessor of current node
         }
 
-        Collections.reverse(path);           // 7: return REVERSE(path)
+        Collections.reverse(path); // reverse path is shortest path from start to end
         return path;
     }
 
@@ -184,6 +207,15 @@ public class DijkstraAlgorithm {
                 .collect(Collectors.joining(", "));
         this.queueSnapshot = "Q = [" + content + "]";
     }
+
+    private String printVisitedQueue() {
+        StringJoiner sj = new StringJoiner(", ", "Visited = [", "]");
+        for (Node node : visited) {
+            sj.add(node.getName());
+        }
+        return sj.toString();
+    }
+
 
     private boolean waitStep() {
         try {
@@ -219,6 +251,10 @@ public class DijkstraAlgorithm {
 
     public boolean isPaused() {
         return paused;
+    }
+
+    public void setPaused(boolean paused) {
+        this.paused = paused;
     }
 
     public void stopDijkstra() {

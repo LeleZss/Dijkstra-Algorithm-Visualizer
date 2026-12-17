@@ -21,6 +21,8 @@
                 <TextField fx:id="statusField"
                            editable="false"
                            maxWidth="Infinity"
+                           focusTraversable="false"
+                           mouseTransparent="true"
                            prefHeight="52.0"
                            styleClass="status-field" />
 
