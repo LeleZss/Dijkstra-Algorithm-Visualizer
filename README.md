@@ -30,4 +30,8 @@ An interactive **JavaFX** desktop application to build graphs and visualize Dijk
 - Java 21+ 
 - Maven
 
-### Run the App
+## Download & Run (Windows)
+You can run the visualizer without installing Java:
+1. Go to the [Releases](https://github.com/LeleZss/Dijkstra-Algorithm-Visualizer/releases) page and download the latest `Windows .zip` archive.
+2. Extract the archive and run `Dijkstra Visualizer.exe`.
+
